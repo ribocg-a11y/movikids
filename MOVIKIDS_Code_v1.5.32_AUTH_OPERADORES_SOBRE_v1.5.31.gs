@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════
-// MOVI KIDS — Google Apps Script v1.5.239
+// MOVI KIDS — Google Apps Script v1.5.240
+// v1.5.240: Jennifer (id 6) sem vale-alimentação no holerite
 // v1.5.239: I203b/c — 4 pelúcias; CUSTOS G; corrigirFinanceiro valorPlano; avulso Golden+Dino (FE)
 // v1.5.238: I203 — Golden = La Ville (preços/tempos; Dino 01/02; validar Dino/Drift; cache CONFIG)
 // v1.5.237: frota Golden — Triciclo 03 em VEICULOS_VALIDOS (CONFIG planilha já live)
@@ -231,7 +232,7 @@
 
 // ── CONSTANTES ───────────────────────────────────────────────
 /** Versão exposta em ping, carregarInicio, validarSchema, gestaoPessoasStatus (bump com header). */
-const MK_GAS_VERSAO_  = 'v1.5.239';
+const MK_GAS_VERSAO_  = 'v1.5.240';
 const MK_GAS_SISTEMA_ = 'MOVI KIDS v1.5.231';
 const SHEET_ID   = '1ULMUx8AqZkZ75Ed0iRK_lQWc3I7YV9Itfoe-1JY5618';
 const DEPLOY_ID  = 'AKfycbwakQ-_aWsF5lFGLsiwB5UvJ4AlpW88krSv8daPeMvULwX5FOIdMhGVgdGd0G35270Y';
@@ -13273,6 +13274,8 @@ function gpVaDiarioCanonico_() {
  * va_diario em COLABORADORES_RH (seed 20) NAO redefine o mensal (20x26=520 bug).
  */
 function gpVaMensalColab_(colab) {
+  // Jennifer (id 6) não recebe vale-alimentação — linha some do holerite.
+  if (colab && Number(colab.operadorId) === 6) return 0;
   const teto = gpVaMensalTeto_();
   const vaDiario = Number(colab && colab.vaDiario);
   if (vaDiario > 0) {

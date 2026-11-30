@@ -86,8 +86,9 @@
    * I138 — pacote real pago no dia 15 (PIX + VA, sem VT).
    * Memorial 07/2026 = pagamento real I111 (Ray 998,40 · Julia 948,40).
    */
-  /** Jennifer (id 6) — início na operação: ainda não entra no pote de meta. */
+  /** Jennifer (id 6) — sem meta e sem vale-alimentação. */
   var MK_HOL_SEM_META_IDS_ = { 6: true };
+  var MK_HOL_SEM_VA_IDS_ = { 6: true };
 
   var MK_HOL_Q1_PAGO_MEMORIAL_ = {
     '07/2026': {
@@ -98,7 +99,7 @@
       /* Q1 pago 15/10; bonusMes = ganho no mês fechado 31/10 (I141 resto = bonusMes − bonus). */
       3: { adianta: 648.4, bonus: 100, va: 200, pacote: 948.4, bonusMes: 250, pix: 748.4 },
       5: { adianta: 648.4, bonus: 100, va: 200, pacote: 948.4, bonusMes: 350, pix: 748.4 },
-      6: { adianta: 543.82, bonus: 0, va: 167.74, pacote: 711.56, bonusMes: 0, pix: 543.82 }
+      6: { adianta: 543.82, bonus: 0, va: 0, pacote: 543.82, bonusMes: 0, pix: 543.82 }
     }
   };
 
@@ -241,6 +242,13 @@
     hol.vtPasses = 0;
     hol.vtPassesJaPago = vtJa;
 
+    var opIdVa = ctx.opId != null ? Number(ctx.opId) : (hol.operadorId != null ? Number(hol.operadorId) : 0);
+    if (MK_HOL_SEM_VA_IDS_[opIdVa]) {
+      hol.vaTotal = 0;
+      hol.vaMensal = 0;
+      hol.vaDiario = 0;
+      hol.vaDias = 0;
+    }
     var vaTotal = Number(hol.vaTotal) || 0;
     var pix;
     if (hol.pixQuinzena != null) {
@@ -281,7 +289,7 @@
         hol.bruto = hol.base;
         hol.bonus = Number(memQ1.bonus) || 0;
         if (memQ1.bonusMes != null) hol.bonusMes = Number(memQ1.bonusMes) || 0;
-        hol.vaTotal = Number(memQ1.va) || 0;
+        hol.vaTotal = MK_HOL_SEM_VA_IDS_[opId] ? 0 : (Number(memQ1.va) || 0);
         hol.vtPasses = 0;
         hol.pixQuinzena = memQ1.pix != null
           ? Number(memQ1.pix)
@@ -687,11 +695,13 @@
         (bonus > 0
           ? mkHolRow_('500', isResto ? 'Bônus metas (resto do mês)' : 'Bônus metas (cesta)', bonusRef, mkHolFmtMoney_(bonus), '')
           : '') +
-        (hol.incluiBeneficios
+        (hol.incluiBeneficios && Number(hol.vaMensal) > 0
           ? mkHolRow_('501', 'Vale-alimentação (VA)',
-            (isResto ? '50%' : benPctLbl) + ' de R$ ' + (hol.vaMensal || 400) + '/mês prop. ' + diasTrab + '/' + diasMes,
-            hol.vaTotal ? mkHolFmtMoney_(hol.vaTotal) : 'R$ 0,00', '') +
-            mkHolRow_('502', 'Passes VT (semanal)', vtLinhaRef, vtLinhaVal, '')
+            (isResto ? '50%' : benPctLbl) + ' de R$ ' + hol.vaMensal + '/mês prop. ' + diasTrab + '/' + diasMes,
+            hol.vaTotal ? mkHolFmtMoney_(hol.vaTotal) : 'R$ 0,00', '')
+          : '') +
+        (hol.incluiBeneficios
+          ? mkHolRow_('502', 'Passes VT (semanal)', vtLinhaRef, vtLinhaVal, '')
           : '') +
         q1CestaRows +
         '</tbody></table>'
