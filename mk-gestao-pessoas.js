@@ -11,6 +11,14 @@
     repararRhPlanilhaAdmin: 90000
   };
 
+  function mkMetaLocNaData_(when) {
+    var dt = when instanceof Date ? when : new Date();
+    var y = dt.getFullYear();
+    if (y >= 2027) return 35;
+    return 20;
+  }
+  global.mkMetaLocNaData_ = mkMetaLocNaData_;
+
   function gpUnidadeParams_() {
     var uid = '';
     try {
@@ -66,7 +74,7 @@
       meta: (typeof global.mkHolTemMeta_ === 'function' && !global.mkHolTemMeta_(id))
         ? null
         : (m.alvo ? {
-        alvo: m.alvo, atual: m.atual, bonusValor: m.bonusValor || 100, bonusMin: m.bonusMin || 21,
+        alvo: m.alvo, atual: m.atual, bonusValor: m.bonusValor || 100, bonusMin: m.bonusMin || ((typeof mkMetaLocNaData_ === 'function' ? mkMetaLocNaData_() : 20) + 1),
         admissao: c.admissao, diasMes: (m.diasMes || []).map(function (d) {
           return {
             data: d.data,

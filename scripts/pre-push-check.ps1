@@ -497,6 +497,16 @@ try {
     } else {
       Add-Check "guard.meta.par.fss" "ok" "FSS par Raykelly+Karen (3:5); Julia/Jennifer sem meta"
     }
+    # Meta 35 a partir de 01/01/2027
+    if ($gasRaw -notmatch 'META_LOC_TURNO_2027_\s*=\s*35') {
+      Add-Check "guard.meta.35.2027" "fail" "META_LOC_TURNO_2027_ deve ser 35"
+    } elseif ($gasRaw -notmatch 'META_LOC_2027_INICIO_CMP_\s*=\s*''20270101''') {
+      Add-Check "guard.meta.35.2027" "fail" "corte da meta 35 deve ser 20270101"
+    } elseif ($gasRaw -notmatch 'function metaLocTurnoNaData_') {
+      Add-Check "guard.meta.35.2027" "fail" "metaLocTurnoNaData_ ausente"
+    } else {
+      Add-Check "guard.meta.35.2027" "ok" "meta 35 a partir de 01/01/2027"
+    }
     # I51 — falta automatica em dia de escala sem ponto; abono so ADM
     if ($gasRaw -notmatch "sit = 'Falta'") {
       Add-Check "guard.faltas.auto" "fail" "jornada sem Falta auto (I51)"
