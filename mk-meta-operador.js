@@ -1,4 +1,4 @@
-/* MOVI KIDS — Meta operadores (20 loc/turno · R$100/dia · FSS juntas R$50) + hero motivacional */
+/* MOVI KIDS — Meta operadores (20 loc/turno até 31/12/2026 · 35 a partir de 01/01/2027 · R$100/dia · FSS juntas R$50) + hero motivacional */
 
 let _metaLastBonus = null;
 let _metaRefreshBusy = false;
@@ -12,7 +12,26 @@ let _metaHeroDismissTimer = null;
 const MK_META_HERO_FALTAM_MAX = 5;
 const MK_META_HERO_DISMISS_MS = 8500;
 
-/** Meta 20 loc/turno · R$100 se 21+ loc; sex/sáb/dom com o par = R$50 (I109). */
+/** Meta 20 até 31/12/2026 · 35 a partir de 01/01/2027. Bônus se loc > meta. */
+const MK_META_LOC_ATE_2026_ = 20;
+const MK_META_LOC_DESDE_2027_ = 35;
+
+function mkMetaLocNaData_(when) {
+  const dt = when instanceof Date ? when : new Date();
+  const y = dt.getFullYear();
+  const m = dt.getMonth() + 1;
+  const d = dt.getDate();
+  if (y > 2027 || (y === 2027 && (m > 1 || d >= 1))) return MK_META_LOC_DESDE_2027_;
+  return MK_META_LOC_ATE_2026_;
+}
+
+function mkMetaAlvoHoje_(d) {
+  const fromApi = Number(d && (d.meta || (d.hoje && d.hoje.meta))) || 0;
+  const piso = mkMetaLocNaData_(new Date());
+  if (piso >= MK_META_LOC_DESDE_2027_) return Math.max(fromApi, piso);
+  return fromApi > 0 ? fromApi : piso;
+}
+
 const MK_META_CFG = {
   3: {
     nome: 'Raykelly',
@@ -74,7 +93,7 @@ const MK_META_PHRASES_CHASE = [
 
 const MK_META_PHRASES_META = [
   'META BATIDA! {nome}, você arrasou hoje! 🏆',
-  'Parabéns, {nome}! 20 locações — orgulho Movi Kids! 🎉',
+  'Parabéns, {nome}! Meta do turno batida — orgulho Movi Kids! 🎉',
   'Isso aí! Meta do turno conquistada com maestria! ⭐'
 ];
 
@@ -121,7 +140,7 @@ function mkMetaShouldShowHero_(d) {
   const h = d.hoje || {};
   if (h.folga) return false;
 
-  const meta = Number(d.meta) || 20;
+  const meta = mkMetaAlvoHoje_(d);
   const n = Number(h.n) || 0;
   const faltam = Math.max(0, meta - n);
 
@@ -366,7 +385,7 @@ function mkMetaRenderHero_(d) {
 
   const h = d.hoje || {};
   const mes = d.mes || {};
-  const meta = Number(d.meta) || 20;
+  const meta = mkMetaAlvoHoje_(d);
   const bonusVal = typeof mkMetaBonusAlvo_ === 'function' ? mkMetaBonusAlvo_(d) : (Number(d.bonus) || 100);
   const n = Number(h.n) || 0;
   const opId = Number(d.operadorId) || mkMetaResolveOperadorId_();

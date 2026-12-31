@@ -885,7 +885,7 @@
       '<div class="gp-adm-aside-stats">' +
       '<div><span>Turno</span><span class="gp-adm-soft-val">' + esc(c.turno || '—') + '</span></div>' +
       '<div><span>Escala hoje</span><span class="gp-adm-soft-val">' + esc(c.escalaHoje || '—') + '</span></div>' +
-      '<div><span>Meta / loc</span><span class="gp-adm-soft-val">' + (m.alvo || 20) + ' · ' + (m.atual || 0) + '</span></div>' +
+      '<div><span>Meta / loc</span><span class="gp-adm-soft-val">' + (m.alvo || (typeof mkMetaLocNaData_ === 'function' ? mkMetaLocNaData_() : 20)) + ' · ' + (m.atual || 0) + '</span></div>' +
       '<div><span>Ponto RH hoje</span><span class="gp-adm-soft-val">' + pontoTxt + '</span></div>' +
       '</div>' +
       gpAdmRenderCadastroPane_(c, true);
@@ -1110,7 +1110,7 @@
         : '';
       return '<div class="gp-adm-row"><div class="gp-adm-av">' + gpAdmInitial_(c.nome) + '</div>' +
         '<div class="gp-adm-row-body"><span class="gp-adm-soft-title">' + esc(c.nome) + '</span>' +
-        '<small>Meta ' + (m.alvo || 20) + ' loc · hoje ' + (m.atual || 0) + ' · mês ' + (m.locMes || 0) + ' loc</small></div>' +
+        '<small>Meta ' + (m.alvo || (typeof mkMetaLocNaData_ === 'function' ? mkMetaLocNaData_() : 20)) + ' loc · hoje ' + (m.atual || 0) + ' · mês ' + (m.locMes || 0) + ' loc</small></div>' +
         (metaAlert ? '<span class="gp-adm-badge warn">Proativo</span>' : (bonusLbl ? '<span class="gp-adm-badge ok">' + esc(bonusLbl) + '</span>' : '<span class="gp-adm-badge gray">Sem bônus</span>')) +
         '</div>';
     }).join('');

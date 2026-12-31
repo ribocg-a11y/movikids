@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════
-// MOVI KIDS — Google Apps Script v1.5.240
+// MOVI KIDS — Google Apps Script v1.5.241
+// v1.5.241: meta turno 35 loc a partir de 01/01/2027 (até 31/12/2026 permanece 20; bônus = meta+1)
 // v1.5.240: Jennifer (id 6) sem vale-alimentação no holerite
 // v1.5.239: I203b/c — 4 pelúcias; CUSTOS G; corrigirFinanceiro valorPlano; avulso Golden+Dino (FE)
 // v1.5.238: I203 — Golden = La Ville (preços/tempos; Dino 01/02; validar Dino/Drift; cache CONFIG)
@@ -232,7 +233,7 @@
 
 // ── CONSTANTES ───────────────────────────────────────────────
 /** Versão exposta em ping, carregarInicio, validarSchema, gestaoPessoasStatus (bump com header). */
-const MK_GAS_VERSAO_  = 'v1.5.240';
+const MK_GAS_VERSAO_  = 'v1.5.241';
 const MK_GAS_SISTEMA_ = 'MOVI KIDS v1.5.231';
 const SHEET_ID   = '1ULMUx8AqZkZ75Ed0iRK_lQWc3I7YV9Itfoe-1JY5618';
 const DEPLOY_ID  = 'AKfycbwakQ-_aWsF5lFGLsiwB5UvJ4AlpW88krSv8daPeMvULwX5FOIdMhGVgdGd0G35270Y';
@@ -5386,7 +5387,27 @@ function kpiAvancadosMes_(mmyy, nMes, nCancelMes, diasOperando, nPorVeiculo, min
 
 /** Meta operacional — Raykelly (3) + Karen (5) Golden. Julia (4) pausa. Jennifer (6) La Ville sem meta. */
 const META_LOC_TURNO_PADRAO_ = 20;
+const META_LOC_TURNO_2027_ = 35;
+const META_LOC_2027_INICIO_CMP_ = '20270101';
 const META_BONUS_DIA_REAIS_ = 100;
+
+/** Meta do turno na data (DD/MM/YYYY). A partir de 01/01/2027 = 35; antes = 20. */
+function metaLocTurnoNaData_(dataStr) {
+  const s = String(dataStr || '').trim();
+  let cmp = '';
+  if (s.indexOf('/') >= 0) cmp = dateToCmp_(s);
+  else cmp = dateToCmp_(fmtData_(new Date()));
+  if (!cmp) cmp = dateToCmp_(fmtData_(new Date()));
+  return cmp >= META_LOC_2027_INICIO_CMP_ ? META_LOC_TURNO_2027_ : META_LOC_TURNO_PADRAO_;
+}
+
+/** Alvo do dia: piso pela data; em 2027+ não deixa RH antigo (20) segurar a meta nova. */
+function metaLocAlvoDia_(dataStr, metaAlvo) {
+  const padrao = metaLocTurnoNaData_(dataStr);
+  const informado = Number(metaAlvo) || 0;
+  if (padrao >= META_LOC_TURNO_2027_) return Math.max(informado, padrao);
+  return padrao;
+}
 /** I109/I181 — sex/sáb/dom com Raykelly+Karen no mesmo turno: pote R$100 → R$50 cada. */
 const META_BONUS_FIM_SEMANA_MEIO_ = 50;
 const META_BONUS_PAR_IDS_ = { 3: 5, 5: 3 };
@@ -5414,7 +5435,7 @@ function metaParceirasJuntasNoDia_(opId, dataStr) {
 /** I109b — pot R$100 no FSS: se a meta do dia fecha (eu OU a parceira), as duas levam R$50. */
 function metaBonusValorDoDia_(opId, dataStr, nOwn, nPartner, metaAlvo, bonusCheio) {
   if (META_SEM_BONUS_IDS_[Number(opId)]) return 0;
-  const meta = Number(metaAlvo) > 0 ? Number(metaAlvo) : META_LOC_TURNO_PADRAO_;
+  const meta = metaLocAlvoDia_(dataStr, metaAlvo);
   const full = Number(bonusCheio) > 0 ? Number(bonusCheio) : META_BONUS_DIA_REAIS_;
   const nEu = Number(nOwn) || 0;
   const nPar = Number(nPartner) || 0;
@@ -5444,7 +5465,7 @@ function metaParceiraByDay_(opId, ctx) {
 }
 
 function metaBonusAcumularMes_(opId, byDay, cfg, byDayPartner) {
-  const meta = Number(cfg.meta) || META_LOC_TURNO_PADRAO_;
+  const metaCfg = Number(cfg.meta) || META_LOC_TURNO_PADRAO_;
   const full = Number(cfg.bonus) || META_BONUS_DIA_REAIS_;
   const partner = byDayPartner || {};
   const daySet = {};
@@ -5460,6 +5481,7 @@ function metaBonusAcumularMes_(opId, byDay, cfg, byDayPartner) {
   Object.keys(daySet).forEach(function (d) {
     const n = Number((byDay && byDay[d]) || 0);
     const nPar = Number(partner[d] || 0);
+    const meta = metaLocAlvoDia_(d, metaCfg);
     const bonusDia = metaBonusValorDoDia_(opId, d, n, nPar, meta, full);
     if (bonusDia > 0) {
       diasComBonus++;
@@ -5752,23 +5774,24 @@ function buildMetaOperadorPayload_(opId) {
   const partnerByDay = metaParceiraByDay_(opId, null);
   const acum = metaBonusAcumularMes_(opId, byDay, cfg, partnerByDay);
   const nParHoje = Number(partnerByDay[dataHoje] || 0);
+  const metaHoje = metaLocAlvoDia_(dataHoje, cfg.meta);
 
   return {
     ok: true,
     configurado: true,
     operador: op.nome,
     operadorId: opId,
-    meta: cfg.meta,
+    meta: metaHoje,
     bonus: cfg.bonus,
     hoje: {
       n: nHoje,
-      meta: cfg.meta,
-      metaOk: nHoje >= cfg.meta,
-      atingiu: nHoje > cfg.meta,
+      meta: metaHoje,
+      metaOk: nHoje >= metaHoje,
+      atingiu: nHoje > metaHoje,
       emTurno: emTurno,
       folga: !shiftHoje,
       shiftLabel: metaOperadorShiftLabel_(shiftHoje),
-      bonusValorHoje: metaBonusValorDoDia_(opId, dataHoje, nHoje, nParHoje, cfg.meta, cfg.bonus)
+      bonusValorHoje: metaBonusValorDoDia_(opId, dataHoje, nHoje, nParHoje, metaHoje, cfg.bonus)
     },
     mes: {
       locTotal: acum.locMesTotal,
@@ -5843,7 +5866,7 @@ function calcMetaAbaixoAlertas_() {
     if (!found) return;
     const op = operadorObjFromRow_(found.data);
     const byDay = metaOperadorLocByDay_(opId, op.nome, cfg);
-    const meta = Number(cfg.meta) || META_LOC_TURNO_PADRAO_;
+    const meta = metaLocAlvoDia_(fmtData_(hoje), cfg.meta);
     const limite = meta * 0.5;
     let diasAbaixo = 0;
     for (let i = 1; i <= 10 && diasAbaixo < 3; i++) {
@@ -5882,7 +5905,7 @@ function gpMetaAbaixoAlertasFromCtx_(ctx) {
     if (!found) return;
     const op = operadorObjFromRow_(found.data);
     const byDay = byOp[opId] || {};
-    const meta = Number(cfg.meta) || META_LOC_TURNO_PADRAO_;
+    const meta = metaLocAlvoDia_(fmtData_(hoje), cfg.meta);
     const limite = meta * 0.5;
     let diasAbaixo = 0;
     for (let i = 1; i <= 10 && diasAbaixo < 3; i++) {
@@ -12817,16 +12840,17 @@ function gpMetaPayloadFromCtx_(opId, ctx) {
   const partnerByDay = metaParceiraByDay_(opId, ctx);
   const acum = metaBonusAcumularMes_(opId, byDay, cfg, partnerByDay);
   const nParHoje = Number(partnerByDay[dataHoje] || 0);
+  const metaHoje = metaLocAlvoDia_(dataHoje, cfg.meta);
   return {
     ok: true,
     configurado: true,
     operadorId: opId,
-    meta: cfg.meta,
+    meta: metaHoje,
     bonus: cfg.bonus,
-    hoje: { n: nHoje, meta: cfg.meta, metaOk: nHoje >= cfg.meta, atingiu: nHoje > cfg.meta,
+    hoje: { n: nHoje, meta: metaHoje, metaOk: nHoje >= metaHoje, atingiu: nHoje > metaHoje,
       emTurno: metaOperadorInShift_(minsAgora, shiftHoje), folga: !shiftHoje,
       shiftLabel: metaOperadorShiftLabel_(shiftHoje),
-      bonusValorHoje: metaBonusValorDoDia_(opId, dataHoje, nHoje, nParHoje, cfg.meta, cfg.bonus) },
+      bonusValorHoje: metaBonusValorDoDia_(opId, dataHoje, nHoje, nParHoje, metaHoje, cfg.bonus) },
     mes: { locTotal: acum.locMesTotal, diasComMeta: acum.diasComBonus, diasTrabalhados: acum.diasTrabalhados,
       bonusEstimado: acum.bonusEstimado, diasBonus: acum.diasDetalhe }
   };
@@ -12937,7 +12961,7 @@ function gpMetasPainel_(opId, competencia, ctx) {
     bonusDias: preferLive ? bonusDiasLive : Math.max(bonusDiasLive, bonusDiasSheet),
     bonusTotal: preferLive ? bonusLive : Math.max(bonusLive, sheet.bonusTotal || 0),
     bonusValor: live.bonus || sheet.bonusValor,
-    bonusMin: (live.meta || sheet.alvo || 20) + 1,
+    bonusMin: (live.meta || sheet.alvo || metaLocTurnoNaData_(fmtData_(new Date()))) + 1,
     diasMes: (preferLive && live.mes && live.mes.diasBonus && live.mes.diasBonus.length)
       ? live.mes.diasBonus
       : sheet.diasMes
@@ -12950,10 +12974,10 @@ function gpMetasFromCtx_(opId, competencia, ctx) {
   const dias = metaRows.filter(function (r) {
     return Number(r[1]) === Number(opId) && cellToStr_(r[2]).indexOf('/' + mes + '/') >= 0;
   }).map(function (r) {
-    return { data: cellToStr_(r[2]), loc: Number(r[3]) || 0, meta: Number(r[4]) || 20, bonusOk: String(r[5] || '').toUpperCase() === 'SIM', bonusValor: Number(r[6]) || 0 };
+    return { data: cellToStr_(r[2]), loc: Number(r[3]) || 0, meta: metaLocAlvoDia_(cellToStr_(r[2]), Number(r[4]) || 0), bonusOk: String(r[5] || '').toUpperCase() === 'SIM', bonusValor: Number(r[6]) || 0 };
   });
   const bonusTotal = dias.filter(function (d) { return d.bonusOk; }).reduce(function (s, d) { return s + d.bonusValor; }, 0);
-  const meta = dias.length ? dias[0].meta : 20;
+  const meta = dias.length ? dias[0].meta : metaLocTurnoNaData_(ctx.hoje);
   const rh = gpColabRhFromCtx_(opId, ctx);
   const bonusValor = rh ? (Number(rh.bonusMeta) || META_BONUS_DIA_REAIS_) : META_BONUS_DIA_REAIS_;
   const hojeRows = metaRows.filter(function (r) { return Number(r[1]) === Number(opId) && cellToStr_(r[2]) === ctx.hoje; });
@@ -13753,7 +13777,7 @@ function gpHistoricoDesempenhoColab_(opId, nMeses, ctxIn) {
   const colab = gpColabRhFromCtx_(opId, ctx);
   const opNome = colab ? colab.nome : '';
   const cfg = metaOperadorCfg_(opId);
-  const metaAlvo = (cfg && cfg.meta) || (colab && colab.metaLocDia) || 20;
+  const metaAlvo = metaLocAlvoDia_(fmtData_(new Date()), (cfg && cfg.meta) || (colab && colab.metaLocDia) || META_LOC_TURNO_PADRAO_);
   const bonusVal = (cfg && cfg.bonus) || (colab && colab.bonusMeta) || 100;
   const comps = [];
   const agora = new Date();
